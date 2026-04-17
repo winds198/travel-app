@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🇹🇭 泰國旅遊 App</title>
+
+<!-- PWA -->
+<link rel="manifest" id="manifest">
+<meta name="theme-color" content="#f97316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="曼谷之旅">
+<link rel="apple-touch-icon" id="appleIcon">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{font-family:'Kanit',sans-serif;background:linear-gradient(#fff7ed,#fde68a)}
+.tab{display:none}.tab.active{display:block}
+.card{background:white;border-radius:24px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.1)}
+.btn{background:#f97316;color:white;padding:10px;border-radius:16px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-around;padding:10px}
+.hero{background:linear-gradient(135deg,#f97316,#fb923c);color:white;border-radius:24px;padding:20px}
+</style>
+</head>
+<body class="pb-24">
+
+<!-- Splash Screen -->
+<div id="splash" class="fixed inset-0 flex items-center justify-center bg-orange-400 text-white text-2xl font-bold z-50">
+🇹🇭 曼谷之旅
+</div>
+
+<div class="p-4">
+<div class="hero">
+<h1 class="text-2xl font-bold">🇹🇭 曼谷之旅</h1>
+<p>豪華 App 版</p>
+</div>
+</div>
+
+<div id="plan" class="tab active p-4">
+<h2 class="text-xl font-bold">行程</h2>
+<div class="card">
+<p>04/19 ⚠ 08:00 泰服體驗</p>
+<button class="btn mt-2" onclick="openMap('Wat Arun')">導航</button>
+</div>
+</div>
+
+<div id="wallet" class="tab p-4">
+<h2 class="text-xl font-bold">記帳</h2>
+<input id="amount" class="border p-2 w-full mb-2" placeholder="金額">
+<button class="btn w-full" onclick="saveMoney()">記錄</button>
+<div id="list"></div>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="nav">
+<button onclick="showTab('plan')">🏝️</button>
+<button onclick="showTab('wallet')">💰</button>
+</div>
+
+<script>
+// Splash hide
+setTimeout(()=>document.getElementById('splash').style.display='none',1500);
+
+function showTab(id){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function openMap(q){window.open('https://maps.google.com?q='+q)}
+
+function saveMoney(){let a=+amount.value;let d=JSON.parse(localStorage.m||'[]');d.push(a);localStorage.m=JSON.stringify(d);render()}
+
+function render(){let d=JSON.parse(localStorage.m||'[]');list.innerHTML=d.map(x=>`<div>${x} THB</div>`).join('');
+new Chart(chart,{type:'pie',data:{labels:['花費'],datasets:[{data:[d.reduce((a,b)=>a+b,0)]}]}})}
+render();
+
+// Generate Icon (Canvas)
+function generateIcon(){
+ let c=document.createElement('canvas');c.width=192;c.height=192;
+ let ctx=c.getContext('2d');
+ let g=ctx.createLinearGradient(0,0,192,192);
+ g.addColorStop(0,'#f97316');g.addColorStop(1,'#fb923c');
+ ctx.fillStyle=g;ctx.fillRect(0,0,192,192);
+ ctx.fillStyle='white';ctx.font='bold 80px Kanit';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText('🇹🇭',96,96);
+ return c.toDataURL();
+}
+
+let icon=generateIcon();
+document.getElementById('appleIcon').href=icon;
+
+// Manifest
+const manifest={
+ name:"曼谷之旅",
+ short_name:"Travel",
+ start_url:".",
+ display:"standalone",
+ background_color:"#fff7ed",
+ theme_color:"#f97316",
+ icons:[{src:icon,sizes:"192x192",type:"image/png"}]
+};
+const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+document.getElementById('manifest').href=URL.createObjectURL(blob);
+
+// Service Worker
+if('serviceWorker' in navigator){
+ const swBlob=new Blob([`self.addEventListener('fetch',e=>{})`],{type:'text/javascript'});
+ navigator.serviceWorker.register(URL.createObjectURL(swBlob));
+}
+</script>
+
+</body>
+</html>
